@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHIL's Villa — Beachside Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; overflow: hidden; background: #1a0e06; font-family: 'Inter', sans-serif; }
+        canvas { display: block; }
+
+        /* ── BOTTOM HORIZONTAL PANEL ── */
+        #ui {
+            position: absolute;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: stretch;
+            gap: 0;
+            background: rgba(10, 6, 2, 0.72);
+            border: 1px solid rgba(255, 195, 90, 0.18);
+            border-radius: 20px;
+            overflow: hidden;
+            backdrop-filter: blur(18px) saturate(1.4);
+            z-index: 10;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,210,100,0.08);
+            white-space: nowrap;
+        }
+
+        /* Each segment of the bar */
+        .panel-seg {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 14px 22px;
+            border-right: 1px solid rgba(255,195,90,0.1);
+            min-width: 0;
+        }
+        .panel-seg:last-child { border-right: none; }
+
+        /* Brand segment */
+        #seg-brand {
+            padding: 14px 24px 14px 28px;
+            border-right: 1px solid rgba(255,195,90,0.14);
+        }
+        #seg-brand .brand-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #f5d890;
+            letter-spacing: 0.06em;
+            line-height: 1;
+            margin-bottom: 3px;
+        }
+        #seg-brand .brand-sub {
+            font-size: 0.58rem;
+            font-weight: 300;
+            color: rgba(220,175,90,0.45);
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        /* Section header micro-label */
+        .seg-label {
+            font-size: 0.52rem;
+            font-weight: 500;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: rgba(220,175,90,0.4);
+            margin-bottom: 8px;
+        }
+
+        /* Scene mode pills */
+        #seg-scene { padding: 12px 18px; }
+        .mode-group {
+            display: flex;
+            gap: 5px;
+        }
+        .mode-btn {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.78rem;
+            font-weight: 400;
+            font-style: italic;
+            letter-spacing: 0.04em;
+            padding: 5px 13px;
+            background: transparent;
+            border: 1px solid rgba(220,175,90,0.18);
+            border-radius: 30px;
+            color: rgba(220,175,90,0.45);
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .mode-btn.active, .mode-btn:hover {
+            background: rgba(200,130,30,0.25);
+            border-color: rgba(240,185,70,0.6);
+            color: #f5d890;
+        }
+
+        /* Fixtures — icon-style tap targets */
+        #seg-fixtures { padding: 12px 16px; }
+        .fix-grid {
+            display: flex;
+            gap: 8px;
+        }
+        .fix-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+        .fix-icon {
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(220,175,90,0.18);
+            background: rgba(40,20,5,0.5);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+            transition: all 0.25s;
+            position: relative;
+        }
+        .fix-btn.on .fix-icon {
+            background: rgba(210,140,30,0.3);
+            border-color: rgba(240,185,70,0.7);
+            box-shadow: 0 0 10px rgba(240,170,40,0.3);
+        }
+        .fix-name {
+            font-size: 0.5rem;
+            font-weight: 400;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(210,170,90,0.38);
+            transition: color 0.25s;
+        }
+        .fix-btn.on .fix-name { color: rgba(240,200,100,0.7); }
+
+        /* Sliders */
+        #seg-sliders { padding: 12px 18px; min-width: 180px; }
+        .sl-row { margin-bottom: 9px; }
+        .sl-row:last-child { margin-bottom: 0; }
+        .sl-head {
+            display: flex; justify-content: space-between; align-items: baseline;
+            margin-bottom: 5px;
+        }
+        .sl-head .sl-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.72rem;
+            font-style: italic;
+            color: rgba(220,185,110,0.7);
+            letter-spacing: 0.04em;
+        }
+        .sl-head .sl-val {
+            font-size: 0.55rem;
+            font-weight: 300;
+            color: rgba(240,190,80,0.5);
+            letter-spacing: 0.06em;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%; height: 2px;
+            background: rgba(220,160,80,0.18);
+            border-radius: 2px; outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: #e8b840;
+            cursor: pointer;
+            box-shadow: 0 0 6px rgba(240,190,60,0.5);
+        }
+
+        /* Room label — top left, new font */
+        #room-label {
+            position: absolute;
+            top: 22px; left: 24px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.75rem;
+            font-style: italic;
+            font-weight: 300;
+            color: rgba(230,185,90,0.38);
+            letter-spacing: 0.12em;
+        }
+
+        /* Info hint — now top right */
+        #info {
+            position: absolute;
+            top: 22px; right: 24px;
+            font-size: 0.52rem;
+            font-weight: 300;
+            color: rgba(210,160,80,0.25);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<div id="room-label">Beachside Villa &nbsp;·&nbsp; Open Terrace</div>
+<div id="info">Drag to orbit &nbsp;·&nbsp; Scroll to zoom</div>
+
+<div id="ui">
+
+    <!-- Brand -->
+    <div class="panel-seg" id="seg-brand">
+        <div class="brand-title">Phil's Villa</div>
+        <div class="brand-sub">Golden Hour</div>
+    </div>
+
+    <!-- Scene -->
+    <div class="panel-seg" id="seg-scene">
+        <div class="seg-label">Time</div>
+        <div class="mode-group">
+            <button class="mode-btn active" id="mode-day" onclick="setMode('day')">Sunrise</button>
+            <button class="mode-btn" id="mode-eve" onclick="setMode('golden')">Golden</button>
+            <button class="mode-btn" id="mode-night" onclick="setMode('night')">Dusk</button>
+        </div>
+    </div>
+
+    <!-- Fixtures as icon buttons -->
+    <div class="panel-seg" id="seg-fixtures">
+        <div class="seg-label">Lights</div>
+        <div class="fix-grid">
+            <button class="fix-btn" id="fix-edison" onclick="toggleFixture('edison')">
+                <div class="fix-icon">🪔</div>
+                <span class="fix-name">Pendant</span>
+            </button>
+            <button class="fix-btn" id="fix-spots" onclick="toggleFixture('spots')">
+                <div class="fix-icon">💡</div>
+                <span class="fix-name">Spots</span>
+            </button>
+            <button class="fix-btn" id="fix-floor" onclick="toggleFixture('floor')">
+                <div class="fix-icon">🕯</div>
+                <span class="fix-name">Corner</span>
+            </button>
+            <button class="fix-btn" id="fix-city" onclick="toggleFixture('city')">
+                <div class="fix-icon">🌊</div>
+                <span class="fix-name">Ocean</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Sliders -->
+    <div class="panel-seg" id="seg-sliders">
+        <div class="seg-label">Intensity</div>
+        <div class="sl-row">
+            <div class="sl-head">
+                <span class="sl-name">Pendant</span>
+                <span class="sl-val" id="lbl-edison">80%</span>
+            </div>
+            <input type="range" min="0" max="100" value="80" oninput="setIntensity('edison',this.value)">
+        </div>
+        <div class="sl-row">
+            <div class="sl-head">
+                <span class="sl-name">Ambient</span>
+                <span class="sl-val" id="lbl-ambient">45%</span>
+            </div>
+            <input type="range" min="0" max="100" value="45" oninput="setIntensity('ambient',this.value)">
+        </div>
+    </div>
+
+</div>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ══════════════════════════════════════════
+//  SCENE & RENDERER
+// ══════════════════════════════════════════
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a0e06);
+scene.fog = new THREE.FogExp2(0x2a1808, 0.022);
+
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(10, 7.5, 12);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.6;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.target.set(0, 2, 0);
+controls.minPolarAngle = 0.15;
+controls.maxPolarAngle = Math.PI / 2.05;
+controls.minDistance = 4;
+controls.maxDistance = 28;
+
+// ══════════════════════════════════════════
+//  PROCEDURAL TEXTURES
+// ══════════════════════════════════════════
+function makeConcreteTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    // Warm white stucco base
+    ctx.fillStyle = '#e8dece'; ctx.fillRect(0,0,512,512);
+    // Fine grain
+    for (let i=0; i<14000; i++) {
+        const v = Math.floor(Math.random()*20);
+        ctx.fillStyle = `rgba(${180+v},${160+v},${140+v},${0.1+Math.random()*0.25})`;
+        ctx.fillRect(Math.random()*512, Math.random()*512, 1+(Math.random()|0), 1+(Math.random()|0));
+    }
+    // Subtle horizontal plaster lines
+    for (let y=0; y<512; y+=80) {
+        ctx.strokeStyle = `rgba(160,140,120,${0.08+Math.random()*0.12})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(512,y); ctx.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+}
+
+function makePolishedConcreteFloor() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    // Terracotta/sandstone base
+    ctx.fillStyle = '#c8a878'; ctx.fillRect(0,0,512,512);
+    for (let i=0; i<8000; i++) {
+        const v = Math.random()*20;
+        ctx.fillStyle = `rgba(${170+v},${130+v},${90+v},0.25)`;
+        ctx.fillRect(Math.random()*512, Math.random()*512, 2, 2);
+    }
+    // Tile grout lines
+    ctx.strokeStyle = 'rgba(140,110,70,0.4)'; ctx.lineWidth = 2;
+    for (let x=0; x<512; x+=128) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,512); ctx.stroke(); }
+    for (let y=0; y<512; y+=128) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(512,y); ctx.stroke(); }
+    // Warm sheen
+    for (let i=0; i<4; i++) {
+        const grd = ctx.createRadialGradient(Math.random()*512,Math.random()*512,10,Math.random()*512,Math.random()*512,120);
+        grd.addColorStop(0,'rgba(255,210,140,0.08)');
+        grd.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle = grd; ctx.fillRect(0,0,512,512);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(4,4);
+    return t;
+}
+
+function makeWoodSlat() {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#c8a060'; ctx.fillRect(0,0,64,512);
+    for (let i=0; i<30; i++) {
+        ctx.strokeStyle = `rgba(${160+Math.random()*40},${110+Math.random()*30},${50+Math.random()*20},${0.15+Math.random()*0.3})`;
+        ctx.lineWidth = 0.5 + Math.random()*1.5;
+        const x = Math.random()*64;
+        ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+Math.random()*8-4,512); ctx.stroke();
+    }
+    return new THREE.CanvasTexture(c);
+}
+
+function makeCityNightTexture() {
+    // Ocean at dusk — deep blues with horizon glow
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const ctx = c.getContext('2d');
+    // Sky gradient — dusky purple to deep blue
+    const sky = ctx.createLinearGradient(0,0,0,260);
+    sky.addColorStop(0,'#0a0818');
+    sky.addColorStop(0.5,'#1a1040');
+    sky.addColorStop(1,'#2a1830');
+    ctx.fillStyle = sky; ctx.fillRect(0,0,1024,260);
+    // Horizon warm glow
+    const hGrd = ctx.createRadialGradient(512,260,10,512,260,300);
+    hGrd.addColorStop(0,'rgba(255,140,60,0.35)');
+    hGrd.addColorStop(0.4,'rgba(200,80,30,0.15)');
+    hGrd.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = hGrd; ctx.fillRect(0,0,1024,512);
+    // Ocean
+    const ocean = ctx.createLinearGradient(0,260,0,512);
+    ocean.addColorStop(0,'#0d1830');
+    ocean.addColorStop(0.5,'#061020');
+    ocean.addColorStop(1,'#030a14');
+    ctx.fillStyle = ocean; ctx.fillRect(0,260,1024,252);
+    // Distant island silhouettes
+    ctx.fillStyle = '#060a10';
+    [[50,235,180,40],[280,245,120,30],[550,240,200,45],[820,238,150,35]].forEach(([x,y,w,h])=>{
+        ctx.beginPath(); ctx.ellipse(x+w/2,y,w/2,h,0,Math.PI,0); ctx.fill();
+    });
+    // Moon
+    ctx.fillStyle = 'rgba(255,240,200,0.9)';
+    ctx.beginPath(); ctx.arc(820, 70, 28, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,220,160,0.2)';
+    ctx.beginPath(); ctx.arc(820, 70, 55, 0, Math.PI*2); ctx.fill();
+    // Stars
+    for(let i=0;i<180;i++){
+        const sx=Math.random()*1024, sy=Math.random()*230;
+        const sz=Math.random()*1.5;
+        ctx.fillStyle=`rgba(255,240,210,${0.3+Math.random()*0.6})`;
+        ctx.beginPath(); ctx.arc(sx,sy,sz,0,Math.PI*2); ctx.fill();
+    }
+    // Ocean shimmer streaks
+    ctx.strokeStyle = 'rgba(255,200,100,0.08)'; ctx.lineWidth = 1;
+    for(let i=0;i<20;i++){
+        const oy = 270 + Math.random()*200;
+        ctx.beginPath(); ctx.moveTo(300+Math.random()*400, oy); ctx.lineTo(400+Math.random()*200, oy+2); ctx.stroke();
+    }
+    return new THREE.CanvasTexture(c);
+}
+
+function makeDawnCityTexture() {
+    // Golden hour beach — the hero view
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const ctx = c.getContext('2d');
+    // Sky — rich golden hour gradient
+    const sky = ctx.createLinearGradient(0,0,0,300);
+    sky.addColorStop(0,'#1a2a6c');
+    sky.addColorStop(0.25,'#b21f1f');
+    sky.addColorStop(0.5,'#e87c2a');
+    sky.addColorStop(0.75,'#f5c842');
+    sky.addColorStop(1,'#fde97a');
+    ctx.fillStyle = sky; ctx.fillRect(0,0,1024,300);
+    // Sun disc
+    const sunGrd = ctx.createRadialGradient(512,290,4,512,290,80);
+    sunGrd.addColorStop(0,'rgba(255,255,200,1)');
+    sunGrd.addColorStop(0.15,'rgba(255,220,80,0.95)');
+    sunGrd.addColorStop(0.5,'rgba(255,160,40,0.4)');
+    sunGrd.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = sunGrd; ctx.fillRect(0,0,1024,512);
+    // Soft clouds
+    ctx.fillStyle = 'rgba(255,200,100,0.18)';
+    [[150,120,180,30],[400,80,220,25],[700,100,160,22],[880,130,130,20]].forEach(([x,y,w,h])=>{
+        ctx.beginPath(); ctx.ellipse(x,y,w,h,0,0,Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle = 'rgba(255,230,160,0.12)';
+    [[200,95,140,18],[550,65,200,20],[800,90,110,15]].forEach(([x,y,w,h])=>{
+        ctx.beginPath(); ctx.ellipse(x,y,w,h,0,0,Math.PI*2); ctx.fill();
+    });
+    // Ocean — deep golden reflections
+    const ocean = ctx.createLinearGradient(0,300,0,512);
+    ocean.addColorStop(0,'#d4781a');
+    ocean.addColorStop(0.3,'#8a4010');
+    ocean.addColorStop(0.7,'#3a1a06');
+    ocean.addColorStop(1,'#1a0a04');
+    ctx.fillStyle = ocean; ctx.fillRect(0,300,1024,212);
+    // Sun path on water
+    const sunPath = ctx.createLinearGradient(362,300,662,512);
+    sunPath.addColorStop(0,'rgba(255,220,80,0.55)');
+    sunPath.addColorStop(1,'rgba(255,160,40,0.0)');
+    ctx.fillStyle = sunPath;
+    ctx.beginPath(); ctx.moveTo(462,300); ctx.lineTo(562,300); ctx.lineTo(712,512); ctx.lineTo(312,512); ctx.closePath(); ctx.fill();
+    // Ocean sparkle ripples
+    ctx.strokeStyle = 'rgba(255,230,120,0.2)'; ctx.lineWidth = 1;
+    for(let i=0;i<35;i++){
+        const oy = 310 + Math.random()*180;
+        const ox = Math.random()*1024;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox+20+Math.random()*60, oy+Math.random()*3); ctx.stroke();
+    }
+    // Palm tree silhouettes (distant)
+    ctx.fillStyle = '#1a0a04';
+    [[80,260],[950,250],[200,270],[820,265]].forEach(([px,py])=>{
+        // Trunk
+        ctx.beginPath(); ctx.moveTo(px-4,py+40); ctx.lineTo(px+4,py+40); ctx.lineTo(px+3,py); ctx.lineTo(px-3,py); ctx.fill();
+        // Fronds
+        for(let f=0;f<6;f++){
+            const fa = (f/6)*Math.PI*2;
+            ctx.beginPath(); ctx.moveTo(px,py);
+            ctx.bezierCurveTo(px+Math.cos(fa)*20,py+Math.sin(fa)*10, px+Math.cos(fa)*35,py+Math.sin(fa)*20+10, px+Math.cos(fa)*45,py+Math.sin(fa)*30+15);
+            ctx.lineWidth=2; ctx.strokeStyle='#1a0a04'; ctx.stroke();
+        }
+    });
+    return new THREE.CanvasTexture(c);
+}
+
+function makeMarbleTop() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#e8d4a8'; ctx.fillRect(0,0,512,512);
+    // Veins
+    for(let i=0;i<8;i++){
+        ctx.strokeStyle=`rgba(${180+Math.random()*40},${140+Math.random()*30},${80+Math.random()*20},${0.15+Math.random()*0.2})`;
+        ctx.lineWidth = 0.5+Math.random()*2.5;
+        ctx.beginPath();
+        let px=Math.random()*512, py=0;
+        ctx.moveTo(px,py);
+        for(let s=0;s<8;s++){
+            px+=Math.random()*80-40; py+=50+Math.random()*30;
+            ctx.quadraticCurveTo(px+Math.random()*40-20,py-20,px,py);
+        }
+        ctx.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+}
+
+const concreteTex = makeConcreteTexture();
+const floorTex = makePolishedConcreteFloor();
+const slatTex = makeWoodSlat();
+const marbleTex = makeMarbleTop();
+let cityNightTex = makeCityNightTexture();
+let cityDawnTex = makeDawnCityTexture();
+
+// ══════════════════════════════════════════
+//  LIGHTING SETUP
+// ══════════════════════════════════════════
+const ambientLight = new THREE.AmbientLight(0xffe8c0, 2.2);
+scene.add(ambientLight);
+
+// Warm golden sun fill
+const cityLight = new THREE.DirectionalLight(0xffb84a, 0);
+cityLight.position.set(-10, 14, 5);
+scene.add(cityLight);
+
+// Soft warm fill from opposite side
+const fillLight = new THREE.DirectionalLight(0xffd080, 1.2);
+fillLight.position.set(15, 8, 10);
+scene.add(fillLight);
+
+// Edison cluster light
+const edisonLight1 = new THREE.PointLight(0xffcc66, 0, 22, 1.2);
+edisonLight1.position.set(0, 6.8, 0);
+edisonLight1.castShadow = true;
+edisonLight1.shadow.mapSize.set(1024,1024);
+edisonLight1.shadow.bias = -0.002;
+scene.add(edisonLight1);
+
+const edisonLight2 = new THREE.PointLight(0xffb840, 0, 18, 1.2);
+edisonLight2.position.set(0, 6.8, 0);
+scene.add(edisonLight2);
+
+// Recessed spot lights — brighter and wider coverage
+const spotLights = [];
+[[-4,8.8,4],[-4,8.8,-4],[4,8.8,4],[4,8.8,-4],[0,8.8,0],[-8,8.8,0],[8,8.8,0]].forEach(pos => {
+    const spot = new THREE.SpotLight(0xffe8b0, 0, 20, Math.PI/6, 0.5, 1.2);
+    spot.position.set(...pos);
+    spot.target.position.set(pos[0]*0.2, 0, pos[2]*0.2);
+    scene.add(spot); scene.add(spot.target);
+    spotLights.push(spot);
+});
+
+// Floor lamp
+const floorLamp = new THREE.PointLight(0xffd090, 0, 14, 1.5);
+floorLamp.position.set(-7, 5.5, -6);
+scene.add(floorLamp);
+
+// ══════════════════════════════════════════
+//  CITY VIEW BACKDROP (glass wall texture)
+// ══════════════════════════════════════════
+let cityMesh;
+function buildCityView(tex) {
+    if (cityMesh) scene.remove(cityMesh);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide });
+    cityMesh = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), mat);
+    cityMesh.position.set(0, 5, -12);
+    scene.add(cityMesh);
+}
+buildCityView(cityDawnTex);
+
+// ══════════════════════════════════════════
+//  ROOM — Open-plan loft with L-shape feel
+// ══════════════════════════════════════════
+function buildRoom() {
+    const g = new THREE.Group();
+
+    const concMat = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.85, metalness: 0.0 });
+    const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.5, metalness: 0.05, envMapIntensity: 0.3 });
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0xf0e6d0, roughness: 0.9 });
+
+    // Floor — large open plan
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 24), floorMat);
+    floor.rotation.x = -Math.PI/2; floor.receiveShadow = true;
+    g.add(floor);
+
+    // Ceiling — lower on main volume
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(26, 24), ceilMat);
+    ceiling.rotation.x = Math.PI/2; ceiling.position.y = 9.5;
+    g.add(ceiling);
+
+    // Back concrete wall
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(26, 9.5), concMat);
+    backWall.position.set(0, 4.75, -12); backWall.receiveShadow = true;
+    g.add(backWall);
+
+    // Right solid wall
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(24, 9.5), concMat);
+    rightWall.rotation.y = -Math.PI/2; rightWall.position.set(13, 4.75, 0);
+    g.add(rightWall);
+
+    // Left wall — partial (where glass wall will be)
+    const leftWallSolid = new THREE.Mesh(new THREE.PlaneGeometry(6, 9.5), concMat);
+    leftWallSolid.rotation.y = Math.PI/2; leftWallSolid.position.set(-13, 4.75, 9);
+    g.add(leftWallSolid);
+
+    // Exposed concrete column — signature loft element
+    [[4, 0, -8], [-4, 0, -8]].forEach(([x,,z]) => {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.6, 9.5, 0.6), concMat);
+        col.position.set(x, 4.75, z); col.castShadow=true; col.receiveShadow=true;
+        g.add(col);
+        // Terracotta cap at top
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.12,0.8),
+            new THREE.MeshStandardMaterial({color:0xc89060, metalness:0.05, roughness:0.8}));
+        cap.position.set(x, 9.44, z); g.add(cap);
+    });
+
+    // Front wall (behind camera)
+    const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(26, 9.5), concMat);
+    frontWall.rotation.y = Math.PI; frontWall.position.set(0, 4.75, 12);
+    g.add(frontWall);
+
+    // Baseboard strip (steel)
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xb89060, metalness: 0.3, roughness: 0.7 });
+    [
+        [new THREE.BoxGeometry(26, 0.1, 0.04), [0, 0.05, -12], 0],
+        [new THREE.BoxGeometry(26, 0.1, 0.04), [0, 0.05, 12], Math.PI],
+        [new THREE.BoxGeometry(24, 0.1, 0.04), [13, 0.05, 0], Math.PI/2],
+        [new THREE.BoxGeometry(24, 0.1, 0.04), [-13, 0.05, 0], -Math.PI/2],
+    ].forEach(([geo, pos, ry]) => {
+        const m = new THREE.Mesh(geo, steelMat);
+        m.position.set(...pos); m.rotation.y = ry; g.add(m);
+    });
+
+    // Ceiling exposed steel I-beams
+    const beamMat = new THREE.MeshStandardMaterial({ color: 0xa07840, metalness: 0.05, roughness: 0.8 });
+    [-8, 0, 8].forEach(x => {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.4, 24), beamMat);
+        beam.position.set(x, 9.3, 0); g.add(beam);
+        // Flange plates
+        const flange = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 24), beamMat);
+        flange.position.set(x, 9.14, 0); g.add(flange);
+    });
+
+    // Wood slat accent wall (back right corner)
+    const slatMat = new THREE.MeshStandardMaterial({ map: slatTex, roughness: 0.5 });
+    for (let i = 0; i < 14; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.08, 7, 0.06), slatMat);
+        slat.position.set(7 + i * 0.38, 3.5, -11.8);
+        slat.castShadow = true;
+        g.add(slat);
+    }
+
+    // Large area rug under table
+    const rugGeo = new THREE.PlaneGeometry(8, 8);
+    const rugMat = new THREE.MeshStandardMaterial({ color: 0xd4b880, roughness: 0.98 });
+    const rug = new THREE.Mesh(rugGeo, rugMat);
+    rug.rotation.x = -Math.PI/2; rug.position.y = 0.008; rug.receiveShadow = true;
+    g.add(rug);
+    // Rug border
+    const rugBorder = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 8.2), 
+        new THREE.MeshStandardMaterial({ color: 0xb89050, roughness: 0.98 }));
+    rugBorder.rotation.x = -Math.PI/2; rugBorder.position.y = 0.006;
+    g.add(rugBorder);
+
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  GLASS CURTAIN WALL (left wall)
+// ══════════════════════════════════════════
+function buildGlassWall() {
+    const g = new THREE.Group();
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x8a6030, metalness: 0.2, roughness: 0.7 });
+    const glassMat = new THREE.MeshStandardMaterial({
+        color: 0xffdda0, transparent: true, opacity: 0.08,
+        roughness: 0, metalness: 0.0, side: THREE.DoubleSide
+    });
+    const glowMat = new THREE.MeshBasicMaterial({ 
+        color: 0xffb84a, transparent: true, opacity: 0.18
+    });
+
+    // Outer steel frame
+    const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 9.5, 0.18), frameMat);
+    outerFrame.position.set(-13, 4.75, -3.5); g.add(outerFrame);
+    const outerFrame2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 9.5, 0.18), frameMat);
+    outerFrame2.position.set(-13, 4.75, -12+0.06); g.add(outerFrame2);
+
+    // Vertical mullions
+    const mullionPositions = [-10, -7.5, -5];
+    mullionPositions.forEach(z => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 9.5, 0.12), frameMat);
+        m.position.set(-13, 4.75, z); g.add(m);
+    });
+    // Horizontal rail
+    const hRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 9), frameMat);
+    hRail.position.set(-13, 4.8, -7.5); g.add(hRail);
+
+    // Glass panes
+    const paneZones = [[-10.75, 3],[-8.25, 3],[-6.25, 3],[-4.5, 2]];
+    paneZones.forEach(([z, w]) => {
+        const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, 9.3), glassMat);
+        pane.rotation.y = Math.PI/2; pane.position.set(-12.95, 4.75, z); g.add(pane);
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(w, 9.3), glowMat);
+        glow.rotation.y = Math.PI/2; glow.position.set(-12.9, 4.75, z); g.add(glow);
+    });
+
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  ROUND TABLE (pedestal style)
+// ══════════════════════════════════════════
+function buildRoundTable() {
+    const g = new THREE.Group();
+    const marbleMat = new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.25, metalness: 0.0, envMapIntensity: 0.5 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xb89060, metalness: 0.2, roughness: 0.6 });
+
+    // Tabletop — marble disc
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.12, 64), marbleMat);
+    top.position.y = 1.82; top.castShadow = true; top.receiveShadow = true;
+    g.add(top);
+    // Edge bevel
+    const edge = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.04, 12, 64), steelMat);
+    edge.rotation.x = Math.PI/2; edge.position.y = 1.82; g.add(edge);
+
+    // Pedestal column — tulip style
+    const pedMat = new THREE.MeshStandardMaterial({ color: 0xf0e8d8, roughness: 0.6, metalness: 0.0 });
+    // Upper neck
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.35, 1.0, 32), pedMat);
+    neck.position.y = 1.25; neck.castShadow = true; g.add(neck);
+    // Lower flare
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.5, 0.22, 32), pedMat);
+    base.position.y = 0.11; g.add(base);
+    // Base disc
+    const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 64), pedMat);
+    baseDisc.position.y = 0.04; g.add(baseDisc);
+
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  TULIP CHAIR
+// ══════════════════════════════════════════
+function buildTulipChair(x, z, rotY) {
+    const g = new THREE.Group();
+    const shellMat = new THREE.MeshStandardMaterial({ color: 0xe8d8b8, roughness: 0.65, metalness: 0.0 });
+    const pedMat = new THREE.MeshStandardMaterial({ color: 0xb89060, roughness: 0.6, metalness: 0.1 });
+    const cushMat = new THREE.MeshStandardMaterial({ color: 0xc06040, roughness: 0.9 });
+
+    // Shell seat (lathe-style using cylinder approximation)
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 0.26, 32), shellMat);
+    seat.position.y = 0.98; g.add(seat);
+    // Shell curve front
+    const front = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.12, 32, 1, false, 0, Math.PI), shellMat);
+    front.position.set(0, 0.88, 0.15); front.rotation.x = 0.2; g.add(front);
+    // Back shell
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.18, 0.7, 32, 1, false, Math.PI, Math.PI), shellMat);
+    back.position.set(0, 1.35, -0.1); back.rotation.x = 0.25; g.add(back);
+    // Cushion
+    const cush = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.08, 32), cushMat);
+    cush.position.y = 1.12; g.add(cush);
+    // Pedestal stem
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.2, 0.85, 24), pedMat);
+    stem.position.y = 0.44; g.add(stem);
+    const baseD = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 40), pedMat);
+    baseD.position.y = 0.03; g.add(baseD);
+
+    g.position.set(x, 0, z); g.rotation.y = rotY;
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  EDISON BULB CLUSTER PENDANT
+// ══════════════════════════════════════════
+function buildEdisonCluster() {
+    const g = new THREE.Group();
+    const wireMat = new THREE.MeshStandardMaterial({ color: 0x5a3820, metalness: 0.2, roughness: 0.8 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc89040, metalness: 0.7, roughness: 0.35 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffdd88 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xffe8b0, transparent: true, opacity: 0.22, roughness: 0, metalness: 0.0 });
+
+    // Central canopy at ceiling
+    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 32), brassMat);
+    canopy.position.y = 9.44; g.add(canopy);
+
+    // Individual bulbs at varying heights
+    const bulbPositions = [
+        [0, 7.2, 0], [0.5, 6.8, 0.6], [-0.55, 6.5, 0.4],
+        [0.3, 7.5, -0.5], [-0.4, 7.0, -0.6], [0.7, 6.3, -0.2],
+        [-0.6, 7.3, 0.15], [0.1, 6.0, 0.2]
+    ];
+    bulbPositions.forEach(([bx, by, bz]) => {
+        // Wire
+        const wireLen = 9.44 - by;
+        const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, wireLen, 6), wireMat);
+        wire.position.set(bx, by + wireLen/2, bz); g.add(wire);
+        // Socket
+        const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 12), brassMat);
+        socket.position.set(bx, by + 0.12, bz); g.add(socket);
+        // Bulb glass
+        const bulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), glassMat);
+        bulbGlass.scale.y = 1.5; bulbGlass.position.set(bx, by - 0.06, bz); g.add(bulbGlass);
+        // Filament glow
+        const glow = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), glowMat);
+        glow.position.set(bx, by - 0.05, bz); g.add(glow);
+    });
+
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  RECESSED LIGHTS
+// ══════════════════════════════════════════
+function buildRecessedLight(x, z) {
+    const g = new THREE.Group();
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xb89050, metalness: 0.6, roughness: 0.4 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe8c0 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 10, 32), ringMat);
+    ring.rotation.x = Math.PI/2; g.add(ring);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.09, 24), glowMat);
+    g.add(disc);
+    g.position.set(x, 9.42, z); g.rotation.x = Math.PI/2;
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  FLOOR LAMP (arc style)
+// ══════════════════════════════════════════
+function buildFloorLamp() {
+    const g = new THREE.Group();
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x9a7040, metalness: 0.2, roughness: 0.7 });
+    const shadeMat = new THREE.MeshStandardMaterial({ color: 0xf0d8a0, roughness: 0.75, side: THREE.DoubleSide });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe8b0 });
+
+    // Base disc
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 0.08, 32), steelMat);
+    base.position.y = 0.04; base.castShadow=true; g.add(base);
+
+    // Pole — slightly curved via segments
+    const poleSegs = [[0, 0.6, 0], [0.2, 1.6, 0], [0.6, 2.8, 0], [1.2, 4.0, 0], [1.8, 5.2, 0.1]];
+    for (let i=0; i<poleSegs.length-1; i++) {
+        const [x1,y1,z1] = poleSegs[i], [x2,y2,z2] = poleSegs[i+1];
+        const len = Math.sqrt((x2-x1)**2+(y2-y1)**2+(z2-z1)**2);
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 8), steelMat);
+        seg.position.set((x1+x2)/2, (y1+y2)/2, (z1+z2)/2);
+        seg.lookAt(x2+seg.position.x-seg.position.x, y2, z2);
+        seg.rotation.z = Math.atan2(x2-x1, y2-y1) * -1;
+        g.add(seg);
+    }
+
+    // Simple straight arc pole (easier + still looks good)
+    const poleStraight = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,5.2,10), steelMat);
+    poleStraight.position.set(0.9, 2.6, 0); poleStraight.rotation.z = -0.35;
+    poleStraight.castShadow=true; g.add(poleStraight);
+
+    // Shade
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.5, 32, 1, true), shadeMat);
+    shade.position.set(1.8, 5.3, 0.1); shade.rotation.x = Math.PI; g.add(shade);
+    const shadeCap = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), shadeMat);
+    shadeCap.rotation.x = -Math.PI/2; shadeCap.position.set(1.8, 5.55, 0.1); g.add(shadeCap);
+    // Glow
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), glowMat);
+    glow.position.set(1.8, 5.12, 0.1); g.add(glow);
+
+    g.position.set(-7, 0, -6);
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  SIDEBOARD — low floating style
+// ══════════════════════════════════════════
+function buildFloatingSideboard() {
+    const g = new THREE.Group();
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x7a4a18, roughness: 0.6, metalness: 0.05 });
+    const slatMat2 = new THREE.MeshStandardMaterial({ map: slatTex, roughness: 0.55 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xb08040, metalness: 0.3, roughness: 0.6 });
+
+    // Main body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.9, 0.8), darkMat);
+    body.position.y = 0.45; body.castShadow=true; body.receiveShadow=true;
+    g.add(body);
+
+    // Slatted front panels
+    for (let i=0; i<22; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.82, 0.04), slatMat2);
+        slat.position.set(-2.6 + i*0.25, 0.45, 0.42);
+        g.add(slat);
+    }
+
+    // Floating steel bracket legs
+    [[-2.2,0.4],[0,0.4],[2.2,0.4]].forEach(([x,z])=>{
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 0.06), steelMat);
+        leg.position.set(x, -0.28, 0); g.add(leg);
+    });
+
+    // Small objects on top
+    // Vase
+    const vase = buildVase();
+    vase.position.set(2.0, 0.9, 0);
+    g.add(vase);
+
+    // Books stack
+    const bookMat1 = new THREE.MeshStandardMaterial({ color: 0x4a7060, roughness: 0.9 });
+    const bookMat2 = new THREE.MeshStandardMaterial({ color: 0xc07830, roughness: 0.9 });
+    [-1.5, -1.0, -0.6].forEach((bx, i) => {
+        const book = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04 + i*0.01, 0.22), i%2===0?bookMat1:bookMat2);
+        book.position.set(bx, 0.9 + i*0.04, 0.05);
+        g.add(book);
+    });
+
+    g.position.set(6, 0.52, -10.5);
+    return g;
+}
+
+function buildVase() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x1a2030, roughness: 0.3, metalness: 0.4 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 0.5, 20), mat);
+    body.position.y = 0.25; g.add(body);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.12, 16), mat);
+    neck.position.y = 0.56; g.add(neck);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.015, 10, 24), mat);
+    rim.position.y = 0.62; g.add(rim);
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  PLACE SETTINGS (minimal modern)
+// ══════════════════════════════════════════
+function buildModernPlaceSetting(x, z, rotY) {
+    const g = new THREE.Group();
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0xf8f4f0, roughness: 0.3, metalness: 0.1 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xd8d8d8, metalness: 0.95, roughness: 0.1 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.6 });
+
+    // Base plate (dark)
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 40), darkMat);
+    base.position.y = 0; g.add(base);
+    // Main plate (white)
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 40), plateMat);
+    plate.position.y = 0.03; g.add(plate);
+    // Inner ring emboss
+    const inner = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.01, 6, 40), plateMat);
+    inner.rotation.x = Math.PI/2; inner.position.y = 0.04; g.add(inner);
+
+    // Minimal knife (right)
+    const knife = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.015, 0.42), steelMat);
+    knife.position.set(0.5, 0, 0); g.add(knife);
+    // Fork (left)
+    const fork = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.015, 0.4), steelMat);
+    fork.position.set(-0.5, 0, 0); g.add(fork);
+    // Spoon
+    const spoon = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.015, 0.38), steelMat);
+    spoon.position.set(-0.57, 0, 0); g.add(spoon);
+
+    // Napkin (folded triangle)
+    const napMat = new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.95, side: THREE.DoubleSide });
+    const nap = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.18), napMat);
+    nap.rotation.x = -Math.PI/2; nap.position.set(-0.01, 0.042, 0); g.add(nap);
+
+    g.position.set(x, 1.88, z); g.rotation.y = rotY;
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  WINE GLASSES (modern stemless/stem)
+// ══════════════════════════════════════════
+function buildModernWineGlass(x, z, hasWine) {
+    const g = new THREE.Group();
+    const glassMat = new THREE.MeshStandardMaterial({
+        color: 0xffe8c0, transparent: true, opacity: 0.25,
+        roughness: 0, metalness: 0.05, side: THREE.DoubleSide
+    });
+    const wineMat = new THREE.MeshStandardMaterial({ color: 0x8a1a00, transparent: true, opacity: 0.75, roughness: 0.15 });
+
+    // Stem
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 10), glassMat);
+    stem.position.y = 0.14; g.add(stem);
+    // Base
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 32), glassMat);
+    base.position.y = -0.01; g.add(base);
+    // Bowl (narrower, more elegant)
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.04, 0.35, 24, 1, true), glassMat);
+    bowl.position.y = 0.46; g.add(bowl);
+    const bowlBottom = new THREE.Mesh(new THREE.CircleGeometry(0.04, 24), glassMat);
+    bowlBottom.rotation.x = -Math.PI/2; bowlBottom.position.y = 0.29; g.add(bowlBottom);
+    // Top rim
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.008, 8, 32), glassMat);
+    rim.rotation.x = Math.PI/2; rim.position.y = 0.635; g.add(rim);
+    if (hasWine) {
+        const wine = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.04, 0.1, 24), wineMat);
+        wine.position.y = 0.35; g.add(wine);
+    }
+    g.position.set(x, 1.88, z);
+    return g;
+}
+
+
+// ══════════════════════════════════════════
+//  ABSTRACT WALL ART (generative)
+// ══════════════════════════════════════════
+function buildWallArt() {
+    const g = new THREE.Group();
+    // Steel frame
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x7a5020, metalness: 0.2, roughness: 0.7 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.6, 0.1), frameMat);
+    frame.position.z = -0.06; g.add(frame);
+
+    // Art canvas — coastal abstract
+    const cvs = document.createElement('canvas'); cvs.width = 400; cvs.height = 270;
+    const ctx = cvs.getContext('2d');
+    // Warm sky/ocean gradient background
+    const bgGrd = ctx.createLinearGradient(0,0,0,270);
+    bgGrd.addColorStop(0,'#1a3a6a');
+    bgGrd.addColorStop(0.4,'#e87030');
+    bgGrd.addColorStop(0.6,'#f5c040');
+    bgGrd.addColorStop(1,'#4a1800');
+    ctx.fillStyle = bgGrd; ctx.fillRect(0,0,400,270);
+    // Sun
+    const sunG = ctx.createRadialGradient(200,130,5,200,130,70);
+    sunG.addColorStop(0,'rgba(255,255,200,0.9)');
+    sunG.addColorStop(0.3,'rgba(255,200,60,0.5)');
+    sunG.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = sunG; ctx.fillRect(0,0,400,270);
+    // Horizon line
+    ctx.strokeStyle='rgba(255,180,60,0.5)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(0,155); ctx.lineTo(400,155); ctx.stroke();
+    // Ocean reflection strokes
+    for(let i=0;i<20;i++){
+        ctx.strokeStyle=`rgba(255,${160+Math.random()*60},${40+Math.random()*40},${0.15+Math.random()*0.2})`;
+        ctx.lineWidth=0.8+Math.random()*2;
+        const oy=160+Math.random()*100;
+        ctx.beginPath(); ctx.moveTo(Math.random()*400,oy); ctx.lineTo(50+Math.random()*300,oy+Math.random()*4); ctx.stroke();
+    }
+    // Palm silhouette
+    ctx.fillStyle='rgba(20,8,2,0.7)';
+    ctx.beginPath(); ctx.moveTo(340,270); ctx.lineTo(350,150); ctx.lineTo(360,270); ctx.fill();
+    for(let f=0;f<5;f++){
+        const fa=(f/5)*Math.PI-0.2;
+        ctx.strokeStyle='rgba(20,8,2,0.65)'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(350,150);
+        ctx.bezierCurveTo(350+Math.cos(fa)*25,150+Math.sin(fa)*12,350+Math.cos(fa)*45,150+Math.sin(fa)*28+8,350+Math.cos(fa)*60,150+Math.sin(fa)*40+12);
+        ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(cvs);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.4), new THREE.MeshBasicMaterial({map:tex}));
+    g.add(art);
+
+    // Warm art spotlight
+    const artSpot = new THREE.SpotLight(0xffd080, 5, 8, Math.PI/9, 0.5, 2);
+    artSpot.position.set(-6, 9.0, -9.5);
+    artSpot.target.position.set(-6, 5.5, -11.8);
+    scene.add(artSpot); scene.add(artSpot.target);
+
+    g.position.set(-6, 6, -11.8);
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  MILO TIN TEXTURE
+// ══════════════════════════════════════════
+function makeMiloTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    // Deep green body
+    ctx.fillStyle = '#1a5c1a'; ctx.fillRect(0, 0, 512, 512);
+    // Darker green top/bottom bands
+    ctx.fillStyle = '#0f3d0f'; ctx.fillRect(0, 0, 512, 55); ctx.fillRect(0, 457, 512, 55);
+    // Gold accent stripe
+    ctx.fillStyle = '#c8a020';
+    ctx.fillRect(0, 52, 512, 8); ctx.fillRect(0, 450, 512, 8);
+    // Nestlé wordmark
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 30px Georgia'; ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4;
+    ctx.fillText('Nestlé', 256, 42);
+    ctx.shadowBlur = 0;
+    // White speech-bubble background for MILO
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(256, 200, 175, 115, 0, 0, Math.PI * 2); ctx.fill();
+    // Tail of bubble
+    ctx.beginPath(); ctx.moveTo(220,295); ctx.lineTo(200,340); ctx.lineTo(270,295); ctx.fill();
+    // Gold outline on bubble
+    ctx.strokeStyle = '#c8a020'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(256, 200, 175, 115, 0, 0, Math.PI*2); ctx.stroke();
+    // MILO text
+    ctx.shadowColor = 'rgba(60,20,0,0.4)'; ctx.shadowBlur = 6;
+    ctx.fillStyle = '#3d1a00';
+    ctx.font = 'bold 130px Impact'; ctx.textAlign = 'center';
+    ctx.fillText('MILO', 256, 245);
+    ctx.shadowBlur = 0;
+    // ActivGo badge (small oval)
+    ctx.fillStyle = '#e8a010';
+    ctx.beginPath(); ctx.ellipse(390, 290, 65, 38, -0.2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('Activ-Go', 390, 295);
+    // Footballer silhouette (simple shapes)
+    ctx.fillStyle = '#1a7a1a';
+    ctx.beginPath(); ctx.ellipse(170, 390, 22, 22, 0, 0, Math.PI*2); ctx.fill(); // head
+    ctx.fillRect(158, 410, 24, 55); // body
+    ctx.fillRect(148, 450, 20, 35); ctx.fillRect(170, 455, 20, 30); // legs
+    // Football
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(210, 460, 16, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(210, 460, 16, 0, Math.PI*2); ctx.stroke();
+    // Bottom text
+    ctx.fillStyle = '#d0f0d0';
+    ctx.font = '18px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('THE ENERGY FOOD DRINK', 256, 480);
+    // Net weight
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.font = '14px Arial';
+    ctx.fillText('Net weight: 400g', 256, 498);
+    return new THREE.CanvasTexture(c);
+}
+
+function buildMiloTin(x, z) {
+    const g = new THREE.Group();
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x2a7a2a, metalness: 0.55, roughness: 0.4 });
+    const lidMat = new THREE.MeshStandardMaterial({ color: 0x1a5c1a, metalness: 0.5, roughness: 0.35 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: 0.85, roughness: 0.2 });
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.72, 32), metalMat);
+    body.castShadow = true; g.add(body);
+
+    const label = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.305, 0.305, 0.70, 32, 1, true),
+        new THREE.MeshStandardMaterial({ map: makeMiloTexture(), roughness: 0.55, side: THREE.FrontSide })
+    );
+    g.add(label);
+
+    const topRim = new THREE.Mesh(new THREE.CylinderGeometry(0.315, 0.315, 0.04, 32), rimMat);
+    topRim.position.y = 0.38; g.add(topRim);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.06, 32), lidMat);
+    lid.position.y = 0.42; lid.castShadow = true; g.add(lid);
+    const botRim = new THREE.Mesh(new THREE.CylinderGeometry(0.315, 0.315, 0.04, 32), rimMat);
+    botRim.position.y = -0.38; g.add(botRim);
+
+    g.position.set(x, 2.22, z);
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  CARNATION TEA CREAMER TEXTURE
+// ══════════════════════════════════════════
+function makeCarnationTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    // White/cream base
+    ctx.fillStyle = '#f8f4ee'; ctx.fillRect(0, 0, 512, 512);
+    // Red top and bottom bands — Carnation brand colours
+    ctx.fillStyle = '#cc1122'; ctx.fillRect(0, 0, 512, 80); ctx.fillRect(0, 432, 512, 80);
+    // Red side accent stripe
+    ctx.fillStyle = '#e01530';
+    ctx.fillRect(0, 75, 512, 14); ctx.fillRect(0, 418, 512, 14);
+    // Nestlé on top band
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 26px Georgia'; ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 3;
+    ctx.fillText('Nestlé', 256, 48);
+    ctx.shadowBlur = 0;
+    // Carnation wordmark — large serif
+    ctx.fillStyle = '#cc1122';
+    ctx.font = 'bold italic 80px Georgia'; ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.15)'; ctx.shadowBlur = 4;
+    ctx.fillText('Carnation', 256, 185);
+    ctx.shadowBlur = 0;
+    // Rose illustration (simple)
+    ctx.fillStyle = '#cc2233';
+    for(let i=0;i<8;i++){
+        const ra = (i/8)*Math.PI*2;
+        ctx.beginPath();
+        ctx.ellipse(256+Math.cos(ra)*12, 220+Math.sin(ra)*12, 14, 9, ra, 0, Math.PI*2);
+        ctx.fill();
+    }
+    ctx.fillStyle = '#ffaaaa';
+    ctx.beginPath(); ctx.arc(256, 220, 10, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#228822';
+    ctx.fillRect(253, 228, 6, 20); // stem
+    // "Tea Creamer" label (green banner)
+    ctx.fillStyle = '#2a7a2a';
+    ctx.fillRect(60, 260, 392, 55);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 36px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('Tea Creamer', 256, 298);
+    // Dairy based description
+    ctx.fillStyle = '#666666';
+    ctx.font = 'italic 22px Georgia'; ctx.textAlign = 'center';
+    ctx.fillText('Dairy Based Creamer', 256, 360);
+    // Tea cup illustration
+    ctx.fillStyle = 'rgba(180,140,80,0.35)';
+    ctx.beginPath(); ctx.ellipse(256, 400, 60, 20, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(150,110,60,0.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(256, 390, 30, 0, Math.PI); ctx.stroke();
+    // Bottom text on red band
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('NET WEIGHT 170g / 56 OZ', 256, 468);
+    return new THREE.CanvasTexture(c);
+}
+
+function buildCarnationTin(x, z) {
+    const g = new THREE.Group();
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xd8d0c8, metalness: 0.75, roughness: 0.3 });
+    const lidMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.85, roughness: 0.2 });
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.46, 32), metalMat);
+    body.castShadow = true; g.add(body);
+
+    const label = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.265, 0.265, 0.44, 32, 1, true),
+        new THREE.MeshStandardMaterial({ map: makeCarnationTexture(), roughness: 0.5, side: THREE.FrontSide })
+    );
+    g.add(label);
+
+    const topRim = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.032, 32), lidMat);
+    topRim.position.y = 0.246; g.add(topRim);
+    const botRim = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.032, 32), lidMat);
+    botRim.position.y = -0.246; g.add(botRim);
+
+    g.position.set(x, 2.15, z);
+    return g;
+}
+
+// ══════════════════════════════════════════
+//  ASSEMBLE SCENE
+// ══════════════════════════════════════════
+scene.add(buildRoom());
+scene.add(buildGlassWall());
+
+// Round table
+scene.add(buildRoundTable());
+
+// 6 tulip chairs around the round table
+for (let i=0; i<6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const r = 2.85;
+    const chair = buildTulipChair(
+        Math.sin(angle) * r,
+        Math.cos(angle) * r,
+        angle + Math.PI
+    );
+    scene.add(chair);
+}
+
+// Edison cluster pendant
+scene.add(buildEdisonCluster());
+
+// Recessed lights grid
+[[-4,4],[-4,-4],[4,4],[4,-4],[0,4],[0,-4],[4,0],[-4,0]].forEach(([x,z])=>{
+    scene.add(buildRecessedLight(x,z));
+});
+
+// Floor lamp
+scene.add(buildFloorLamp());
+
+// Sideboard
+scene.add(buildFloatingSideboard());
+
+// Wall art
+scene.add(buildWallArt());
+
+// Place settings + wine glasses + candles
+const tableR = 1.7;
+for (let i=0; i<6; i++) {
+    const angle = (i/6)*Math.PI*2;
+    const x = Math.sin(angle)*tableR;
+    const z = Math.cos(angle)*tableR;
+    scene.add(buildModernPlaceSetting(x, z, angle + Math.PI));
+    scene.add(buildModernWineGlass(Math.sin(angle)*2.0, Math.cos(angle)*2.0, i%2===0));
+}
+
+// Milo & Carnation tins on the table (like original scene)
+scene.add(buildMiloTin(-0.85, 0.6));
+scene.add(buildCarnationTin(0.85, 0.6));
+
+// ══════════════════════════════════════════
+//  LIGHTING MODES
+// ══════════════════════════════════════════
+const modes = {
+    day: {
+        ambient: { color: 0xffe8c0, intensity: 2.4 },
+        city: { color: 0xffb84a, intensity: 1.8 },
+        edison: 30,
+        spots: 22,
+        floor: 24,
+        exposure: 1.6,
+        cityTex: 'dawn'
+    },
+    golden: {
+        ambient: { color: 0xffd080, intensity: 2.0 },
+        city: { color: 0xff9030, intensity: 2.2 },
+        edison: 40,
+        spots: 26,
+        floor: 30,
+        exposure: 1.8,
+        cityTex: 'dawn'
+    },
+    night: {
+        ambient: { color: 0xffb878, intensity: 1.4 },
+        city: { color: 0xff7030, intensity: 0.9 },
+        edison: 50,
+        spots: 30,
+        floor: 36,
+        exposure: 1.5,
+        cityTex: 'night'
+    }
+};
+
+window.setMode = function(mode) {
+    const m = modes[mode];
+    ambientLight.color.setHex(m.ambient.color);
+    ambientLight.intensity = m.ambient.intensity;
+    cityLight.color.setHex(m.city.color);
+    cityLight.intensity = m.city.intensity;
+    edisonLight1.intensity = m.edison;
+    edisonLight2.intensity = m.edison * 0.45;
+    spotLights.forEach(s => s.intensity = m.spots);
+    floorLamp.intensity = m.floor;
+    renderer.toneMappingExposure = m.exposure;
+    buildCityView(m.cityTex === 'night' ? cityNightTex : cityDawnTex);
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('mode-' + (mode === 'golden' ? 'eve' : mode === 'day' ? 'day' : 'night')).classList.add('active');
+};
+
+// Track fixture states
+const fixtureState = { edison: false, spots: false, floor: false, city: false };
+
+window.toggleFixture = function(type) {
+    fixtureState[type] = !fixtureState[type];
+    const on = fixtureState[type];
+    const btn = document.getElementById('fix-' + type);
+    if (btn) btn.classList.toggle('on', on);
+    toggleLight(type, on);
+};
+
+window.toggleLight = function(type, on) {
+    if (type === 'edison') { edisonLight1.intensity = on ? 40 : 0; edisonLight2.intensity = on ? 20 : 0; }
+    if (type === 'spots') spotLights.forEach(s => s.intensity = on ? 28 : 0);
+    if (type === 'floor') floorLamp.intensity = on ? 30 : 0;
+    if (type === 'city') cityLight.intensity = on ? 1.2 : 0;
+};
+
+window.setIntensity = function(type, val) {
+    const v = val/100;
+    if (type === 'edison') {
+        edisonLight1.intensity = v * 50;
+        edisonLight2.intensity = v * 25;
+        document.getElementById('lbl-edison').textContent = val+'%';
+    }
+    if (type === 'ambient') {
+        ambientLight.intensity = v * 2.5;
+        document.getElementById('lbl-ambient').textContent = val+'%';
+    }
+};
+
+// ══════════════════════════════════════════
+//  ANIMATION — smooth, no flicker
+// ══════════════════════════════════════════
+const clock = new THREE.Clock();
+
+function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+
+animate();
+</script>
+</body>
+</html>
